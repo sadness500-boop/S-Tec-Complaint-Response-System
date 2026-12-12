@@ -217,7 +217,7 @@ function buildWorkerSlides(p, w) {
   /* 01 대상·개요 */
   const a = frame('01  대상 근무자 및 발생 개요', '사실관계와 위반 이력', no, p, foot);
   const kv = [['성명', w.name], ['직책 · 직무', w.role || '-'], ['소속 사업장', `${f.client}${st ? ' (' + st.br + '지사)' : ''}`], ['근무형태', w.shift || '-'], ['입사일', w.join || '-'], ['위반 이력', w.repeatLabel], ['발생 일시', f.occur || '-'], ['Complaint 접수', `${fmtD(p.d0)} · ${f.raiser || f.channel || '-'}`]];
-  kv.forEach((r, i) => { const y = 1.7 + i * 0.58; a.push(Rc(0.6, y, 1.75, 0.5, K.tint)); a.push(T(0.6, y, 1.75, 0.5, r[0], { pt: 12, bold: true, color: K.navy, align: 'center', valign: 'middle' })); a.push(Rc(2.35, y, 4.35, 0.5, C.white, { line: K.line })); a.push(T(2.5, y, 4.1, 0.5, r[1], { max: 12.5, min: 9, valign: 'middle' })); });
+  a.push(Tb(0.6, 1.7, [1.75, 4.35], 0.575, kv.map(r => [{ p: r[0], fill: K.tint, color: K.navy, bold: true, align: 'center', pt: 12 }, { p: r[1], max: 12.5, min: 9 }])));
   a.push(Rc(7.0, 1.7, 5.75, 4.6, 'FAFBFC', { line: K.line })); a.push(Rc(7.0, 1.7, 5.75, 0.06, K.red));
   a.push(T(7.25, 1.85, 5.3, 0.4, [{ text: '사실관계', bold: true }], { pt: 14, color: K.red }));
   a.push(T(7.25, 2.3, 5.3, 2.3, listParas(parseGrp(p.facts)), { max: 13, min: 9 }));
@@ -263,7 +263,7 @@ function buildWorkerSlides(p, w) {
   d.push(T(6.55, 1.85, 6, 0.4, [{ text: '추가 조치', bold: true }], { pt: 14, color: K.blu }));
   d.push(T(6.55, 2.3, 6, 2.4, (w.extras.length ? w.extras : ['(없음)']).map(t => ({ text: '✓  ' + t })), { max: 13.5, min: 9.5, gap: 5 }));
   d.push(T(6.55, 4.8, 6, 0.35, [{ text: '결재', bold: true }], { pt: 12, color: K.mute }));
-  ['담당', '지사장', '본부장', '대표이사'].forEach((t, i) => { d.push(Rc(6.55 + i * 1.5, 5.15, 1.4, 1.05, C.white, { line: 'C9CED6' })); d.push(T(6.55 + i * 1.5, 5.18, 1.4, 0.3, t, { pt: 10, color: K.mute, align: 'center' })); });
+  d.push(Tb(6.55, 5.15, [1.5, 1.5, 1.5, 1.5], [0.32, 0.75], [['담당', '지사장', '본부장', '대표이사'].map(t => ({ p: t, pt: 10, color: K.mute, align: 'center', fill: 'F7F8FA' })), ['', '', '', ''].map(() => ({ p: '' }))], { border: 'C9CED6' }));
   S.push(d); no++;
 
   /* 05 절차 */
@@ -285,12 +285,8 @@ function buildWorkerSlides(p, w) {
 
   /* 06 법적 근거 · 재발방지 */
   const g = frame('06  법적 근거 · 재발방지', '적용 전 국가법령정보센터 원문 확인', no, p, foot);
-  W_LAWS.forEach((id, i) => {
-    const x = LAWS[id], y = 1.7 + i * 0.86;
-    g.push(Rc(0.6, y, 6.6, 0.78, i % 2 ? 'FAFBFC' : C.white, { line: K.line })); g.push(Rc(0.6, y, 0.06, 0.78, K.navy));
-    g.push(T(0.8, y + 0.05, 1.9, 0.68, [{ text: `${x.law}`, bold: true, color: K.navy }, { text: x.art, size: 0.9, color: K.mute }], { max: 12, min: 8.5, gap: 1, valign: 'middle' }));
-    g.push(T(2.75, y + 0.05, 4.35, 0.68, x.sum, { max: 10.5, min: 7.5, valign: 'middle' }));
-  });
+  g.push(Tb(0.6, 1.7, [0.06, 2.05, 4.49], 0.84, W_LAWS.map((id, i) => { const x = LAWS[id], bg = i % 2 ? 'FAFBFC' : C.white;
+    return [{ fill: K.navy }, { p: [{ text: `${x.law}`, bold: true, color: K.navy }, { text: x.art, size: 0.9, color: K.mute }], fill: bg, max: 12, min: 8.5 }, { p: x.sum, fill: bg, max: 10.5, min: 7.5 }]; })));
   g.push(Rc(7.5, 1.7, 5.25, 4.25, K.tintG, { line: 'CFE6D7' }));
   g.push(T(7.75, 1.85, 4.8, 0.4, [{ text: '재발방지 교육 · 사후관리', bold: true }], { pt: 14, color: C.greenD }));
   g.push(T(7.75, 2.3, 4.8, 3.55, uniq(p.items.flatMap(x => x.S.sh.slice(0, 1).concat(x.S.p.slice(0, 1)))).concat(['D+30 불시점검 · 재위반 시 가중 조치']).slice(0, 7).map(t => ({ text: '•  ' + t })), { max: 12.5, min: 8.5 }));

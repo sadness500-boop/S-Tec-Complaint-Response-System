@@ -1,12 +1,12 @@
 /* =====================================================================
- * S-Tec Complaint Response System v1.5.8 — 앱 로직
+ * S-Tec Complaint Response System v1.5.9 — 앱 로직
  * 에스텍 그룹 고객사 Complaint 대응 프로그램
  * Program & Design by Rat Rae Choi (제작자 서명 — 하드코딩)
  * ===================================================================== */
 const APP = {
   name: 'S-Tec Complaint Response System',
   ko: '고객사 Complaint 대응 프로그램',
-  version: 'v1.5.8',
+  version: 'v1.5.9',
   build: '2026-11-25',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Complaint-Response-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Complaint-Response-System/releases/download/app-latest/stcr-latest.apk',
@@ -472,6 +472,17 @@ function T(x, y, w, h, paras, o = {}) {
 }
 const Rc = (x, y, w, h, fill, o = {}) => ({ t: 'shape', k: o.k || 'rect', x, y, w, h, fill, line: o.line, lw: o.lw, alpha: o.alpha });
 const Im = (x, y, w, h, src) => ({ t: 'img', x, y, w, h, src });
+/* 표 — PowerPoint에서 「표」로 열려 칸·행을 그대로 고칠 수 있음. 칸: { p: 문단(문자열/배열), fill, color, bold, align, valign, max, min, pt } */
+function Tb(x, y, colW, rowH, rows, o = {}) {
+  const rh = Array.isArray(rowH) ? rowH : rows.map(() => rowH), pad = o.pad ?? 0.08, lh = o.lh || 1.15;
+  const cells = rows.map((r, i) => r.map((c, j) => {
+    c = typeof c === 'string' ? { p: c } : (c || {});
+    let paras = c.p == null ? [{ text: '' }] : c.p; if (typeof paras === 'string') paras = [{ text: paras }];
+    const has = paras.some(q => q.text), r0 = c.pt ? { pt: c.pt } : has ? fit(paras, Math.max(0.2, colW[j] - pad * 2), Math.max(0.15, rh[i] - 0.06), c.max || o.max || 13, c.min || o.min || 8, lh, 1) : { pt: c.max || o.max || 12 };
+    return { paras, pt: r0.pt, fill: c.fill || o.fill || 'FFFFFF', color: c.color || o.color || C.ink, bold: c.bold, align: c.align || o.align || 'left', valign: c.valign || 'middle' };
+  }));
+  return { t: 'table', x, y, w: colW.reduce((a, b) => a + b, 0), h: rh.reduce((a, b) => a + b, 0), colW, rowH: rh, cells, border: o.border || K.line, pad, lh };
+}
 
 function gradient(w, h, stops, dir = 'h') {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
@@ -626,13 +637,7 @@ function buildSlides(p) {
   /* 3. 개요 */
   const o3 = frame('01  Complaint 접수 개요', '접수 정보와 분류·심각도', no, p);
   const kv = [['고객사', f.client], ['발생 장소', f.site || '-'], ['업종', f.job || '-'], ['접수일', fmtD(p.d0)], ['발생 일시', f.occur || '-'], ['접수 경로', f.channel || '-'], ['제기자', f.raiser || '-'], ['관련 근무자', f.workers || '-']];
-  kv.forEach((r, i) => {
-    const y = 1.7 + i * 0.6;
-    o3.push(Rc(0.6, y, 1.7, 0.52, K.tint));
-    o3.push(T(0.6, y, 1.7, 0.52, r[0], { pt: 12.5, bold: true, color: K.navy, align: 'center', valign: 'middle' }));
-    o3.push(Rc(2.3, y, 4.4, 0.52, C.white, { line: K.line }));
-    o3.push(T(2.45, y, 4.15, 0.52, r[1], { max: 13, min: 9, valign: 'middle' }));
-  });
+  o3.push(Tb(0.6, 1.7, [1.7, 4.4], Math.min(0.6, 4.72 / kv.length), kv.map(r => [{ p: r[0], fill: K.tint, color: K.navy, bold: true, align: 'center', pt: 12.5 }, { p: r[1], max: 13, min: 9 }])));
   o3.push(Rc(7.1, 1.7, 5.65, 4.72, 'FAFBFC', { line: K.line }));
   o3.push(Rc(7.1, 1.7, 5.65, 0.08, C.green));
   o3.push(T(7.35, 1.9, 3.2, 0.4, [{ text: '심각도', bold: true }], { pt: 14, color: C.gray }));
@@ -657,12 +662,7 @@ function buildSlides(p) {
     o.push(T(2.25, 1.78, 5.4, 0.9, [{ text: st.name, bold: true }], { max: 24, min: 14, color: K.ink, valign: 'middle' }));
     const kv2 = [['주소', st.addr || '-'], ['계약일', st.since || '-'], ['사업장 유형', st.type || '-'], ['계약 업종', st.work || '-'], ['근무형태', st.shift || '-'],
       ['현장 책임자', ([st.pos, st.mgr].filter(Boolean).join(' ') || '-') + (st.mtel ? `  ${st.mtel}` : '')], ['사업장 전화', st.stel || '-']];
-    kv2.forEach((r, i) => {
-      const y = 2.92 + i * 0.49;
-      o.push(T(0.85, y, 1.55, 0.44, r[0], { pt: 12.5, bold: true, color: C.greenD, valign: 'middle' }));
-      o.push(T(2.45, y, 5.2, 0.44, r[1], { max: 13, min: 9, valign: 'middle' }));
-      if (i < kv2.length - 1) o.push(Rc(0.85, y + 0.46, 6.75, 0.012, 'E3E7ED'));
-    });
+    o.push(Tb(0.85, 2.9, [1.6, 5.15], 0.49, kv2.map(r => [{ p: r[0], color: C.greenD, bold: true, pt: 12.5 }, { p: r[1], max: 13, min: 9 }]), { border: 'E3E7ED' }));
     // 인원 구성
     o.push(Rc(8.05, 1.7, 4.7, 4.72, 'FAFBFC', { line: K.line }));
     o.push(T(8.3, 1.8, 4.2, 0.4, [{ text: '계약 인원 구성', bold: true }], { pt: 15, color: C.navy }));
@@ -743,17 +743,12 @@ function buildSlides(p) {
   for (let k = 0; k < Math.max(1, Math.ceil(laws.length / per)); k++) {
     const chunk = laws.slice(k * per, k * per + per);
     const o = frame(`05  법적 검토${laws.length > per ? ` (${k + 1}/${Math.ceil(laws.length / per)})` : ''}`, '관련 법령과 적용 포인트 — 적용 전 원문 확인', no, p);
-    o.push(Rc(0.6, 1.65, 12.15, 0.48, K.tint)); o.push(Rc(0.6, 2.11, 12.15, 0.025, K.navy));
-    o.push(T(0.75, 1.65, 3.3, 0.48, [{ text: '법령 · 조항', bold: true }], { pt: 12.5, color: K.navy, valign: 'middle' }));
-    o.push(T(4.25, 1.65, 8.3, 0.48, [{ text: '주요 내용 및 적용', bold: true }], { pt: 12.5, color: K.navy, valign: 'middle' }));
-    const rh = 4.2 / per;
-    chunk.forEach((x, i) => {
-      const y = 2.18 + i * rh;
-      o.push(Rc(0.6, y, 12.15, rh - 0.05, i % 2 ? 'FAFBFC' : C.white, { line: K.line }));
-      o.push(Rc(0.6, y, 0.08, rh - 0.05, C.green));
-      o.push(T(0.8, y + 0.05, 3.3, rh - 0.15, [{ text: x.law, bold: true, color: C.navy }, { text: `${x.art} ${x.title}`, size: 0.85, color: C.gray }], { max: 13, min: 9, gap: 1, valign: 'middle' }));
-      o.push(T(4.25, y + 0.05, 8.35, rh - 0.15, x.sum, { max: 12.5, min: 9, valign: 'middle' }));
-    });
+    const rh = 4.2 / per, hd = { fill: K.tint, color: K.navy, bold: true, pt: 12.5 };
+    o.push(Tb(0.6, 1.65, [0.08, 3.5, 8.57], [0.48].concat(chunk.map(() => rh)),
+      [[{ fill: K.tint }, Object.assign({ p: '법령 · 조항' }, hd), Object.assign({ p: '주요 내용 및 적용' }, hd)]].concat(chunk.map((x, i) => {
+        const bg = i % 2 ? 'FAFBFC' : C.white;
+        return [{ fill: C.green }, { p: [{ text: x.law, bold: true, color: C.navy }, { text: `${x.art} ${x.title}`, size: 0.85, color: C.gray }], fill: bg, max: 13, min: 9 }, { p: x.sum, fill: bg, max: 12.5, min: 9 }];
+      }))));
     S.push(o); no++;
   }
 
@@ -820,8 +815,15 @@ async function makePptx(p, slidesIn, titleIn) {
   for (const el of slides.flat()) if (el.t === 'video' && !(el.key in vids)) { vids[el.key] = await fetchVideo(el.key); covers[el.key] = await toPng(el.src); }
   slides.forEach(els => {
     const s = pptx.addSlide();
-    els.forEach(e => {
-      if (e.t === 'img') s.addImage({ data: e.src, x: e.x, y: e.y, w: e.w, h: e.h });
+    /* 그림·도형은 뒤, 글상자·표는 앞 — 글자를 누르면 바로 고칠 수 있게 */
+    const isTx = e => e.t === 'text' || e.t === 'table';
+    els.filter(e => !isTx(e)).concat(els.filter(isTx)).forEach(e => {
+      if (e.t === 'table') {
+        s.addTable(e.cells.map(r => r.map(c => ({ text: c.paras.map((q, i) => ({ text: q.text || ' ', options: { bold: !!(q.bold ?? c.bold), color: q.color || c.color, fontSize: +(c.pt * (q.size || 1)).toFixed(1), breakLine: i < c.paras.length - 1 } })),
+          options: { fill: { color: c.fill }, align: c.align, valign: c.valign } }))),
+          { x: e.x, y: e.y, w: e.w, colW: e.colW, rowH: e.rowH, fontFace: '맑은 고딕', margin: [0.03, e.pad, 0.03, e.pad], border: { type: 'solid', pt: 0.75, color: e.border }, autoPage: false });
+      }
+      else if (e.t === 'img') s.addImage({ data: e.src, x: e.x, y: e.y, w: e.w, h: e.h });
       else if (e.t === 'video') {
         if (vids[e.key]) s.addMedia({ type: 'video', data: 'video/mp4;base64,' + vids[e.key], cover: covers[e.key], x: e.x, y: e.y, w: e.w, h: e.h, extn: 'mp4' });
         else { s.addImage({ data: e.src, x: e.x, y: e.y, w: e.w, h: e.h }); s.addText('영상은 웹 주소·앱에서 만들면 PPT에 함께 들어갑니다', { x: e.x, y: e.y + e.h - 0.45, w: e.w, h: 0.4, fontSize: 11, color: 'FFFFFF', fill: { color: '000000', transparency: 45 }, align: 'center', fontFace: '맑은 고딕' }); }
@@ -829,7 +831,7 @@ async function makePptx(p, slidesIn, titleIn) {
       else if (e.t === 'shape') s.addShape(SHP[e.k], { x: e.x, y: e.y, w: e.w, h: e.h, fill: { color: e.fill }, line: e.line ? { color: e.line, width: e.lw || 0.75 } : { type: 'none' } });
       else if (e.t === 'text') {
         const runs = e.paras.map((q, i) => ({ text: q.text, options: { bold: q.bold ?? e.bold, color: q.color || e.color, fontSize: +(e.pt * (q.size || 1)).toFixed(1), breakLine: i < e.paras.length - 1, paraSpaceAfter: i < e.paras.length - 1 ? (q.gap ?? e.gap) : 0 } }));
-        s.addText(runs, { x: e.x, y: e.y, w: e.w, h: e.h, fontFace: '맑은 고딕', fontSize: e.pt, color: e.color, align: e.align, valign: e.valign, margin: 0, lineSpacingMultiple: e.lh, wrap: true, fit: 'none' });
+        s.addText(runs, { x: e.x, y: e.y, w: e.w, h: e.h, fontFace: '맑은 고딕', fontSize: e.pt, color: e.color, align: e.align, valign: e.valign, margin: 0, lineSpacingMultiple: e.lh, wrap: true, fit: 'shrink' });
       }
     });
   });
@@ -850,6 +852,15 @@ function slideDom(els) {
       if (e.k === 'chevron') n.style.clipPath = `polygon(0 0,${W - o * 0.5}px 0,100% 50%,${W - o * 0.5}px 100%,0 100%,${o * 0.5}px 50%)`;
       if (e.k === 'homePlate') n.style.clipPath = `polygon(0 0,${W - o * 0.5}px 0,100% 50%,${W - o * 0.5}px 100%,0 100%)`;
       if (e.k === 'ellipse') n.style.borderRadius = '50%';
+    } else if (e.t === 'table') {
+      const tb = document.createElement('table'); tb.style.cssText = `border-collapse:collapse;table-layout:fixed;width:${e.w * DPI}px;font-family:${SFONT}`;
+      e.cells.forEach((r, i) => { const tr = document.createElement('tr');
+        r.forEach((c, j) => { const td = document.createElement('td');
+          td.style.cssText = `width:${e.colW[j] * DPI}px;height:${e.rowH[i] * DPI - 1}px;background:#${c.fill};border:1px solid #${e.border};padding:0 ${e.pad * DPI}px;text-align:${c.align};vertical-align:${c.valign};word-break:keep-all;overflow-wrap:anywhere;box-sizing:border-box`;
+          c.paras.forEach(q => { const dv = document.createElement('div'); dv.textContent = q.text; dv.style.cssText = `font-size:${c.pt * (q.size || 1) * PT}px;line-height:${e.lh};color:#${q.color || c.color};font-weight:${(q.bold ?? c.bold) ? 700 : 400};white-space:pre-wrap`; td.appendChild(dv); });
+          tr.appendChild(td); });
+        tb.appendChild(tr); });
+      n.style.height = 'auto'; n.appendChild(tb);
     } else {
       n.style.display = 'flex'; n.style.flexDirection = 'column'; n.style.justifyContent = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[e.valign];
       n.style.textAlign = e.align; n.style.fontFamily = SFONT; n.style.wordBreak = 'keep-all'; n.style.overflowWrap = 'anywhere';
