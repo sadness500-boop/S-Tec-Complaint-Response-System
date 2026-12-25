@@ -1,4 +1,5 @@
 import base64, json, re, sys
+_ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]   # --force 같은 옵션은 출력 경로가 아님
 R='/home/claude/cr/'
 def b64(p): return base64.b64encode(open(R+p,'rb').read()).decode()
 assets={'logo':'data:image/png;base64,'+b64('assets/logo.png'),'cube':'data:image/jpeg;base64,'+b64('assets/cube.jpg'),
@@ -27,6 +28,6 @@ html=html.replace('/*ASSETS*/','const ASSET='+json.dumps(assets)+';')
 html=html.replace('/*HF*/',scr(open(R+'src/hf.js',encoding='utf-8').read()))
 html=html.replace('/*KB*/',scr(open(R+'src/kb.js',encoding='utf-8').read()))
 html=html.replace('/*APP*/',scr(open(R+'src/app.js',encoding='utf-8').read()))
-out=sys.argv[1] if len(sys.argv)>1 else R+'dist/S-Tec-Complaint-Response-System_v1.5.6.html'
+out=_ARGS[0] if len(_ARGS)>0 else R+'dist/S-Tec-Complaint-Response-System_v1.5.6.html'
 import os; os.makedirs(os.path.dirname(out),exist_ok=True)
 open(out,'w',encoding='utf-8').write(html); print(out, len(html)//1024,'KB')
